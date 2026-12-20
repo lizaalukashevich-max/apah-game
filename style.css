@@ -1,0 +1,976 @@
+/* style.css controls how the page LOOKS.
+   The idea: a museum gallery. A deep green wall, the artwork hung in a white mat,
+   and a small paper wall label beside it that fills in after you guess.
+
+   Colors are saved once as "variables" (names starting with --),
+   so the whole look can be changed by editing just these lines. */
+:root {
+  --wall: #1f332c;          /* gallery-green wall */
+  --rail: #2c4a3f;          /* lighter green for the timeline rail */
+  --wall-line: #3a5248;     /* thin lines on the wall */
+  --paper: #eceae4;         /* museum label card stock */
+  --mat: #f7f6f2;           /* the white mat around the artwork */
+  --ink: #1c1b19;           /* text on paper */
+  --ink-soft: #5e5b55;      /* quieter text on paper */
+  --chalk: #dfe6e1;         /* text on the green wall */
+  --chalk-soft: #9fb3aa;    /* quieter text on the wall */
+  --gilt: #b8975a;          /* YOUR guess: picked block, pin, main button */
+  --correct: #5fa389;       /* the full-points range */
+  --off: #b8583f;           /* a far-off guess */
+
+  --serif: "Bodoni Moda", "Didot", Georgia, serif;
+  --sans: "Hanken Grotesk", "Helvetica Neue", Arial, sans-serif;
+}
+
+* { box-sizing: border-box; }   /* widths include padding, which makes layout easier */
+
+body {
+  margin: 0;
+  background: var(--wall);
+  color: var(--chalk);
+  font-family: var(--sans);
+  font-size: 16px;
+  line-height: 1.5;
+  padding: 20px clamp(16px, 3vw, 40px) 24px;   /* clamp = between 16px and 40px, based on window width */
+  /* The page is a column that fills the whole window, so the game can
+     stretch down to the bottom edge instead of leaving empty space. */
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Anything marked "hidden" in the HTML really stays hidden. */
+[hidden] { display: none !important; }
+
+/* Text only screen readers see. */
+.visually-hidden {
+  position: absolute;
+  width: 1px; height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+
+/* A clear outline when moving around with the keyboard (Tab key). */
+:focus-visible {
+  outline: 2px solid var(--gilt);
+  outline-offset: 3px;
+}
+
+/* ---------- Top bar ---------- */
+.top-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  margin-bottom: 20px;
+}
+
+.wordmark {
+  margin: 0 auto 0 0;          /* auto on the right pushes everything else right */
+  font-family: var(--serif);
+  font-weight: 500;
+  font-size: 30px;
+  line-height: 1;
+  letter-spacing: -0.01em;
+  color: var(--mat);
+}
+
+.wordmark em {
+  font-style: italic;
+  font-weight: 400;
+}
+
+.mode-switch {
+  display: flex;
+  border: 1px solid var(--wall-line);
+  border-radius: 999px;
+  padding: 3px;
+}
+
+.mode-btn {
+  font: 500 14px var(--sans);
+  color: var(--chalk-soft);
+  background: none;
+  border: none;
+  border-radius: 999px;
+  padding: 6px 14px;
+  cursor: pointer;
+}
+
+.mode-btn.active {
+  background: var(--chalk);
+  color: var(--wall);
+}
+
+.filter select {
+  font: 14px var(--sans);
+  color: var(--chalk);
+  background: var(--rail);
+  border: 1px solid var(--wall-line);
+  border-radius: 6px;
+  padding: 7px 10px;
+  max-width: 100%;
+}
+
+.score {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;   /* digits all the same width, so they don't jiggle */
+  color: var(--mat);
+}
+
+/* ---------- Timeline: a dark rail on the wall ---------- */
+.timeline-area { margin-bottom: 18px; }
+
+/* The row of tags above the timeline. */
+.time-tags {
+  position: relative;
+  height: 30px;
+}
+
+.time-tag {
+  position: absolute;
+  bottom: 6px;
+  transform: translateX(-50%);   /* centered over its block */
+  white-space: nowrap;
+  font: 600 13px var(--sans);
+  font-variant-numeric: tabular-nums;
+  padding: 2px 9px;
+  border-radius: 3px;
+  pointer-events: none;
+}
+
+/* Near the ends, line the tag up with the edge so it isn't cut off. */
+.time-tag.at-start { transform: none; }
+.time-tag.at-end   { transform: translateX(-100%); }
+
+.time-tag.hover {
+  color: var(--chalk);
+  border: 1px solid var(--chalk-soft);
+  background: var(--wall);
+}
+
+.time-tag.guess {
+  color: var(--ink);
+  background: var(--gilt);
+}
+
+.time-tag.answer {
+  color: var(--ink);
+  background: var(--correct);
+}
+
+.timeline {
+  position: relative;
+  height: 40px;
+  background: var(--rail);
+  border: 1px solid #4a685c;
+  border-radius: 4px;
+  cursor: pointer;
+  overflow: hidden;
+}
+
+/* Thin lines between time blocks (game.js makes these). */
+.tick {
+  position: absolute;
+  top: 30%;
+  bottom: 30%;
+  width: 1px;
+  background: #6f8c80;
+}
+
+.timeline-labels {
+  position: relative;
+  height: 20px;
+  margin-top: 6px;
+  color: var(--chalk-soft);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.timeline-labels span {
+  position: absolute;
+  transform: translateX(-50%);   /* center each label under its line */
+  white-space: nowrap;
+}
+
+.timeline-labels span:last-child { transform: translateX(-100%); }
+
+/* Boxes the size of one time block: where the mouse is, and the picked guess. */
+.block {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  border-radius: 2px;
+  pointer-events: none;
+}
+
+.block.hover { border: 1px solid var(--chalk-soft); }
+.block.guess { background: var(--gilt); opacity: 0.85; }
+
+/* After the guess: the full-points range and the real date. */
+.range-band {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: rgba(95, 163, 137, 0.55);
+}
+
+.marker.answer {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--correct);
+}
+
+/* ---------- Main area: map left, artwork right ---------- */
+.game {
+  flex: 1 0 auto;              /* take up all the height left in the window */
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(320px, 1fr);
+  gap: clamp(20px, 3vw, 40px);
+}
+
+.map-box {
+  position: relative;
+  min-height: 420px;
+  border: 1px solid var(--wall-line);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.map {
+  position: absolute;          /* fill the whole box, however tall the row is */
+  inset: 0;
+  background: #c9d5d2;
+  cursor: crosshair;
+  filter: saturate(0.8);       /* calm the map colors a little so the art stands out */
+}
+
+/* The region name shown on the map after a guess, like a museum caption. */
+.region-label {
+  background: var(--paper);
+  color: var(--ink);
+  border: none;
+  border-radius: 2px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+  padding: 4px 10px;
+  font: italic 500 15px var(--serif);
+  text-align: center;
+}
+
+.region-label em {
+  font: 12px var(--sans);
+  color: var(--ink-soft);
+}
+
+/* ---------- The wall: artwork, label and buttons ---------- */
+.wall {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* The picture frame. Layers, from the outside in:
+   1. a shadow on the wall below it (the frame "hangs"),
+   2. the gold moulding: a gradient that catches light top-left and darkens bottom-right,
+   3. a thin dark lip inside the moulding,
+   4. the white mat, with a soft inner shadow where it's cut,
+   5. the artwork. */
+.frame {
+  flex: 1 1 auto;              /* grow to fill the spare height in the column */
+  min-height: 210px;
+  margin: 0;
+  display: flex;
+  padding: 14px;               /* the width of the gold moulding */
+  border-radius: 2px;
+  background:
+    linear-gradient(135deg,
+      #f1dc9e 0%, #c9a458 18%, #8c6a2c 42%, #d8bb72 58%, #a07c38 78%, #5e4419 100%);
+  box-shadow:
+    0 22px 34px -14px rgba(0, 0, 0, 0.7),      /* hanging shadow */
+    inset 0 0 0 1px rgba(255, 240, 200, 0.6),  /* bright outer edge */
+    inset 0 0 0 3px rgba(60, 40, 10, 0.55),    /* dark groove in the moulding */
+    inset 0 0 0 5px rgba(240, 215, 150, 0.5);  /* second bright ridge */
+}
+
+.mat {
+  position: relative;
+  flex: 1;
+  background: var(--mat);
+  /* dark lip where the mat meets the moulding, and a shadow inside the cut */
+  box-shadow:
+    0 0 0 2px #3d2c10,
+    inset 0 3px 8px rgba(0, 0, 0, 0.28);
+}
+
+/* The artwork sits in the middle of the mat, as big as fits. */
+.mat img {
+  position: absolute;
+  inset: clamp(14px, 1.8vw, 26px);   /* the white margin of the mat */
+  width: calc(100% - 2 * clamp(14px, 1.8vw, 26px));
+  height: calc(100% - 2 * clamp(14px, 1.8vw, 26px));
+  object-fit: contain;
+}
+
+.placeholder {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  display: grid;
+  place-items: center;
+  color: var(--ink-soft);
+}
+
+/* The wall label: small card stock, black text, like a museum tombstone label. */
+.label {
+  background: var(--paper);
+  color: var(--ink);
+  padding: 16px 18px;
+  border-radius: 1px;
+}
+
+.label-title {
+  margin: 0 0 2px;
+  font: italic 500 22px/1.2 var(--serif);
+}
+
+.label-artist,
+.label-date,
+.label-place {
+  margin: 0;
+}
+
+.label-date { font-variant-numeric: tabular-nums; }
+
+.label-place { color: var(--ink-soft); }
+
+.label-medium {
+  margin: 0;
+  color: var(--ink-soft);
+}
+
+/* Once the answer shows, a thin line separates it from the medium. */
+.label-answer:not([hidden]) + .label-medium {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid #cfccc4;
+}
+
+/* The one animation: the label fills in after the guess. */
+.label-answer:not([hidden]),
+.result:not([hidden]) {
+  animation: fill-in 0.45s ease-out;
+}
+
+@keyframes fill-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to   { opacity: 1; transform: none; }
+}
+
+/* Turn the animation off for people who ask their computer for less motion. */
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; transition: none !important; }
+}
+
+/* Points for this work: two rows, When and Where. */
+.result {
+  display: grid;
+  gap: 6px;
+  margin: 12px 0 0;
+  padding-top: 12px;
+  border-top: 1px solid #cfccc4;
+}
+
+.result div {
+  display: grid;
+  grid-template-columns: 4.5em 1fr;
+  align-items: baseline;
+}
+
+.result dt { color: var(--ink-soft); }
+
+.result dd { margin: 0; }
+
+.result strong {
+  font: 600 20px var(--serif);
+  font-variant-numeric: tabular-nums;
+  margin-right: 8px;
+}
+
+.result strong.full { color: #2f6e57; }
+.result strong.low  { color: var(--off); }
+
+.result span {
+  font-size: 14px;
+  color: var(--ink-soft);
+}
+
+.guess-text {
+  margin: 0;
+  color: var(--chalk-soft);
+  font-size: 14px;
+}
+
+/* ---------- Buttons ---------- */
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+button.primary,
+button.quiet {
+  font: 600 16px var(--sans);
+  padding: 12px 24px;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+button.primary {
+  background: var(--gilt);
+  color: var(--ink);
+  border: 1px solid var(--gilt);
+}
+
+button.primary:hover { background: #c9aa6e; }
+
+button.primary:disabled {
+  background: transparent;
+  color: var(--chalk-soft);
+  border-color: var(--wall-line);
+  cursor: not-allowed;
+}
+
+button.quiet {
+  background: none;
+  color: var(--ink);
+  border: 1px solid #b9b5ab;
+}
+
+.counter {
+  margin: 0;
+  color: var(--chalk-soft);
+  font-size: 13px;
+}
+
+/* ---------- End-of-day summary ---------- */
+.summary {
+  position: fixed;
+  inset: 0;
+  background: rgba(16, 26, 22, 0.8);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  z-index: 1000;   /* above the map */
+}
+
+.summary-card {
+  background: var(--paper);
+  color: var(--ink);
+  padding: 32px;
+  width: min(440px, 100%);
+}
+
+.summary-card h2 {
+  margin: 0;
+  font: italic 500 26px var(--serif);
+}
+
+.summary-total {
+  margin: 8px 0 4px;
+  font: 600 44px/1 var(--serif);
+  font-variant-numeric: tabular-nums;
+}
+
+.summary-squares {
+  margin: 0 0 16px;
+  font-size: 24px;
+  letter-spacing: 0.1em;
+}
+
+.summary-list {
+  margin: 0 0 20px;
+  padding-left: 22px;
+}
+
+.summary-list li { margin-bottom: 4px; }
+
+.summary-card .counter { color: var(--ink-soft); margin-top: 10px; }
+
+/* ---------- Small screens: stack everything ---------- */
+@media (max-width: 860px) {
+  /* "display: contents" lets the wall's pieces join the main column,
+     so the map can sit between the label and the button. */
+  .game { display: flex; flex-direction: column; align-items: stretch; gap: 16px; }
+  .wall { display: contents; }
+  .frame      { order: 1; flex: none; height: 300px; }
+  .label      { order: 2; }
+  .map-box    { order: 3; height: 52vh; min-height: 320px; }
+  .guess-text { order: 4; }
+  .actions    { order: 5; }
+  .counter    { order: 6; }
+  .wordmark { font-size: 24px; }
+  /* Too crowded on a phone: hide the 1 CE, 1000 CE and 1900 CE labels. */
+  .timeline-labels span:nth-child(2),
+  .timeline-labels span:nth-child(3),
+  .timeline-labels span:nth-child(6) { display: none; }
+}
+
+/* ---------- Expand button and full-screen viewer ---------- */
+/* The small button in the corner of the mat. */
+.expand-btn {
+  position: absolute;
+  top: 8px; right: 8px;
+  width: 34px; height: 34px;
+  border: 1px solid rgba(0,0,0,0.15);
+  border-radius: 50%;
+  background: rgba(255,255,255,0.85);
+  color: #3d2c10;
+  font-size: 18px;
+  cursor: pointer;
+}
+.expand-btn:hover { background: #fff; }
+.expand-btn:focus-visible { outline: 2px solid var(--gilt, #b8975a); outline-offset: 2px; }
+
+/* The dark screen that covers the whole page. */
+.viewer {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;               /* above the map */
+  background: rgba(10, 16, 14, 0.94);
+  display: grid;
+  place-items: center;
+  cursor: zoom-out;
+}
+.viewer[hidden] { display: none; }
+.viewer img {
+  max-width: 94vw;
+  max-height: 92vh;
+  object-fit: contain;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.6);
+}
+.viewer-close {
+  position: absolute;
+  top: 14px; right: 18px;
+  width: 44px; height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.12);
+  color: #fff;
+  font-size: 28px;
+  cursor: pointer;
+}
+
+/* ---------- Hint ---------- */
+.secondary {
+  font: inherit;
+  padding: 0.6em 1.1em;
+  border: 1px solid var(--gilt, #b8975a);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--gilt, #b8975a);
+  cursor: pointer;
+}
+.secondary:hover:not(:disabled) { background: rgba(184, 151, 90, 0.14); }
+.secondary:disabled { opacity: 0.45; cursor: default; }
+.secondary[hidden] { display: none; }
+.hint-text {
+  margin: 0;
+  padding: 0.5em 0.8em;
+  border-left: 3px solid var(--gilt, #b8975a);
+  background: rgba(184, 151, 90, 0.1);
+}
+.hint-text[hidden] { display: none; }
+
+/* ---------- Easy / hard map button ---------- */
+.map-box { position: relative; }
+.labels-btn {
+  position: absolute;
+  top: 10px; right: 10px;
+  z-index: 1000;               /* above the map tiles */
+  font: inherit;
+  font-size: 0.85rem;
+  padding: 0.45em 0.9em;
+  border: 2px solid rgba(0,0,0,0.25);
+  border-radius: 4px;
+  background: #fff;
+  color: #222;
+  cursor: pointer;
+}
+.labels-btn[aria-pressed="false"] { background: #2c4a3f; color: #fff; }
+
+/* ---------- Switching between pictures of one work ---------- */
+.view-nav {
+  position: absolute;
+  left: 50%;
+  bottom: 8px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px;
+  border-radius: 999px;
+  background: rgba(31, 51, 44, 0.88);
+  color: #fff;
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+.view-nav[hidden] { display: none; }
+.view-label { padding: 0 4px; }
+.view-arrow {
+  width: 30px; height: 30px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+}
+.view-arrow:hover { background: rgba(255, 255, 255, 0.28); }
+.view-arrow:focus-visible { outline: 2px solid var(--gilt, #b8975a); outline-offset: 2px; }
+/* In the full-screen viewer the bar sits at the bottom of the screen, a bit bigger. */
+.viewer-nav { position: fixed; bottom: 22px; font-size: 1rem; cursor: default; }
+.viewer-nav .view-arrow { width: 40px; height: 40px; font-size: 28px; }
+
+/* ---------- Today's results panel (replaces the artwork once the five are done) ---------- */
+.day-results {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 24px;
+  background: var(--paper);
+  color: var(--ink);
+  overflow-y: auto;
+}
+.day-results[hidden] { display: none; }
+.day-results h2 { margin: 0; font: italic 500 26px var(--serif); }
+.day-total {
+  margin: 10px 0 0;
+  font: 600 52px/1 var(--serif);
+  font-variant-numeric: tabular-nums;
+}
+.day-total-note { margin: 4px 0 18px; color: var(--ink-soft); font-size: 14px; }
+.day-buttons { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 24px; }
+.day-results .secondary { color: #7a5f2c; border-color: #7a5f2c; }
+.day-rounds-heading {
+  margin: 0 0 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid rgba(0,0,0,0.15);
+  font: italic 500 20px var(--serif);
+}
+.day-rounds { list-style: none; margin: 0; padding: 0; }
+.day-rounds button {
+  display: grid;
+  grid-template-columns: 26px 56px 1fr auto;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 8px 4px;
+  border: 0;
+  border-bottom: 1px solid rgba(0,0,0,0.08);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.day-rounds button:hover { background: rgba(184, 151, 90, 0.12); }
+.day-rounds button:focus-visible { outline: 2px solid var(--gilt); outline-offset: -2px; }
+.round-num {
+  display: grid;
+  place-items: center;
+  width: 24px; height: 24px;
+  border-radius: 50%;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+}
+.round-thumb { width: 56px; height: 44px; object-fit: cover; background: #ddd; }
+.round-title { line-height: 1.3; }
+.round-points { font-weight: 700; font-variant-numeric: tabular-nums; }
+.day-note { margin: 16px 0 0; color: var(--ink-soft); font-size: 14px; }
+
+/* Numbered pins on the map, one per work. */
+.round-pin {
+  display: grid;
+  place-items: center;
+  width: 26px; height: 26px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  color: #fff;
+  font: 700 12px var(--sans);
+  box-shadow: 0 2px 6px rgba(0,0,0,0.4);
+}
+
+/* Close button on the score card. */
+.summary-card { position: relative; }
+.summary-close {
+  position: absolute;
+  top: 10px; right: 12px;
+  width: 36px; height: 36px;
+  border: 0;
+  background: none;
+  color: var(--ink-soft);
+  font-size: 26px;
+  cursor: pointer;
+}
+
+@media (max-width: 860px) {
+  .day-results { order: 1; }
+}
+
+/* The artwork side is hidden while today's results show. */
+.wall[hidden] { display: none !important; }
+
+/* ---------- Streak and stats ---------- */
+.streak-badge {
+  margin: 0 0 0 auto;
+  padding: 0.3em 0.8em;
+  border: 1px solid var(--gilt);
+  border-radius: 999px;
+  color: var(--gilt);
+  font-size: 14px;
+  white-space: nowrap;
+}
+.streak-badge[hidden] { display: none; }
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(90px, 1fr));
+  gap: 12px;
+  margin: 0 0 24px;
+}
+.stats div { padding: 10px; background: rgba(0,0,0,0.05); }
+.stats dt { font-size: 12px; color: var(--ink-soft); }
+.stats dd { margin: 2px 0 0; font: 600 22px var(--serif); font-variant-numeric: tabular-nums; }
+.unit-note { margin: 0 0 10px; }
+.unit-stats { list-style: none; margin: 0 0 24px; padding: 0; }
+.unit-stats li {
+  display: grid;
+  grid-template-columns: 1fr 90px 52px;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 0;
+  font-size: 14px;
+}
+.unit-bar { height: 8px; background: rgba(0,0,0,0.1); }
+.unit-bar span { display: block; height: 100%; }
+.unit-pct { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+.unit-none { color: var(--ink-soft); }
+
+/* Keep the results panel the same height as the map and let it scroll,
+   instead of stretching the map to fit everything. */
+@media (min-width: 861px) {
+  .day-results { height: 0; min-height: 100%; }
+}
+.stats { grid-template-columns: repeat(auto-fit, minmax(72px, 1fr)); gap: 8px; }
+.stats div { padding: 8px; }
+.stats dd { font-size: 19px; }
+
+/* ---------- Earlier / Later buttons under the timeline (phones only) ---------- */
+.nudge { display: none; }
+@media (max-width: 860px) {
+  .nudge:not([hidden]) {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .nudge button {
+    min-width: 92px;
+    padding: 8px 12px;              /* big enough for a thumb */
+    border: 1px solid var(--wall-line);
+    border-radius: 999px;
+    background: var(--rail);
+    color: var(--chalk);
+    font: 500 14px var(--sans);
+    cursor: pointer;
+  }
+  .nudge-text { color: var(--gilt); font-weight: 600; text-align: center; }
+
+  /* Keep the timeline stuck to the top of the screen while scrolling,
+     so it's still there when you get down to the map and the buttons. */
+  .timeline-area {
+    position: sticky;
+    top: 0;
+    z-index: 1100;                  /* above the map */
+    margin: 0 -16px 12px;
+    padding: 4px 16px 10px;
+    background: var(--wall);
+    box-shadow: 0 6px 10px -6px rgba(0, 0, 0, 0.5);
+  }
+
+  /* A tighter top bar. */
+  .top-bar { gap: 8px 12px; margin-bottom: 8px; }
+  .score { font-size: 17px; }
+  .streak-badge { margin: 0; font-size: 12px; }
+
+  /* The map's credit line is long; make it small so it doesn't cover the map. */
+  .leaflet-control-attribution { font-size: 8px; line-height: 1.2; max-width: 100%; }
+}
+
+/* The score card must sit above the sticky timeline. */
+.summary { z-index: 2000; }
+@media (max-width: 860px) {
+  .summary-total { font-size: 34px; }
+  .summary-card { padding: 28px 22px; max-height: 100%; overflow-y: auto; }
+}
+
+/* ---------- Footer link and the credits page ---------- */
+.site-footer { margin-top: 14px; font-size: 13px; }
+.site-footer a, .back-link { color: var(--chalk-soft); }
+.site-footer a:hover, .back-link:hover { color: var(--chalk); }
+
+.credits {
+  max-width: 760px;
+  padding: 28px;
+  background: var(--paper);
+  color: var(--ink);
+  line-height: 1.5;
+}
+.credits h2 { margin: 0 0 10px; font: italic 500 30px var(--serif); }
+.credits h3 { margin: 26px 0 8px; font: italic 500 22px var(--serif); }
+.credits a { color: #2f6e57; }
+.credits-other { padding-left: 20px; }
+.credits-list { list-style: none; margin: 0; padding: 0; }
+.credits-list li {
+  display: grid;
+  grid-template-columns: 64px 1fr;
+  gap: 14px;
+  align-items: center;
+  padding: 8px 0;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.credits-list img { width: 64px; height: 52px; object-fit: cover; background: #ddd; }
+.credits-list .unknown { color: var(--off); }
+
+/* ===================================================================
+   Guess the piece (guess.html)
+   =================================================================== */
+.guess-game {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(320px, 1fr) minmax(300px, 1fr);
+  gap: 24px;
+}
+.hint-card {
+  padding: 26px;
+  background: var(--paper);
+  color: var(--ink);
+}
+.hint-card h2 { margin: 0; font: italic 500 28px var(--serif); }
+.worth { margin: 6px 0 16px; color: var(--ink-soft); font-size: 14px; }
+.hint-list { margin: 0 0 20px; padding-left: 24px; line-height: 1.5; }
+.hint-list li { margin-bottom: 10px; }
+.hint-list li::marker { font-family: var(--serif); font-weight: 600; }
+.guess-form input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 12px 14px;
+  border: 1px solid rgba(0, 0, 0, 0.25);
+  background: #fff;
+  font: 16px var(--sans);    /* 16px stops phones from zooming in when you tap */
+}
+.guess-form input:focus-visible { outline: 2px solid var(--gilt); outline-offset: 1px; }
+.guess-form[hidden] { display: none; }
+.guess-buttons { display: flex; gap: 10px; margin-top: 10px; }
+.hint-card .secondary { color: #7a5f2c; border-color: #7a5f2c; }
+.feedback { min-height: 1.4em; margin: 12px 0 4px; font-weight: 600; }
+.feedback.right { color: #2f6e57; }
+.wrong-list { margin: 0; padding: 0; list-style: none; }
+.wrong-list li { color: var(--off); text-decoration: line-through; font-size: 14px; }
+.guess-page .wall .frame { min-height: 320px; }
+.guess-page .site-footer a { margin-right: 14px; }
+
+@media (max-width: 860px) {
+  .guess-game { display: flex; flex-direction: column; gap: 16px; }
+  .guess-page .wall { display: flex; }
+  .guess-page .wall .frame { flex: none; height: 300px; min-height: 0; }
+}
+.site-footer a { margin-right: 14px; }
+
+/* ---------- Title suggestions under the guess box ---------- */
+.suggest-wrap { position: relative; }
+.suggestions {
+  position: absolute;
+  left: 0; right: 0;
+  top: 100%;
+  z-index: 50;
+  margin: 2px 0 0;
+  padding: 4px 0;
+  list-style: none;
+  max-height: 280px;
+  overflow-y: auto;
+  background: #fff;
+  border: 1px solid rgba(0, 0, 0, 0.25);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.25);
+}
+.suggestions[hidden] { display: none; }
+.suggestions li {
+  padding: 9px 14px;              /* tall enough to tap */
+  cursor: pointer;
+  line-height: 1.3;
+}
+.suggestions li:hover, .suggestions li.active { background: rgba(184, 151, 90, 0.22); }
+
+/* The game name at the top links home. */
+.wordmark a { color: inherit; text-decoration: none; }
+
+/* ===================================================================
+   Home page (index.html)
+   =================================================================== */
+.home-header { margin: 10px 0 32px; }
+.home-page .wordmark { font-size: clamp(40px, 6vw, 64px); }
+.home-intro { margin: 10px 0 14px; color: var(--chalk); font-size: 18px; }
+.home-status { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.home-status li {
+  padding: 0.3em 0.9em;
+  border: 1px solid var(--gilt);
+  border-radius: 999px;
+  color: var(--gilt);
+  font-size: 14px;
+}
+
+.rooms {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: clamp(20px, 4vw, 48px);
+  align-content: start;
+}
+.room {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  color: inherit;
+  text-decoration: none;
+}
+.room .frame { flex: none; height: clamp(220px, 34vh, 340px); transition: transform 0.2s; }
+.room:hover .frame, .room:focus-visible .frame { transform: translateY(-4px); }
+.room .mat img { inset: 18px; width: calc(100% - 36px); height: calc(100% - 36px); }
+.room-mystery {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  display: grid;
+  place-items: center;
+  font: italic 500 120px var(--serif);
+  color: var(--ink-soft);
+}
+.room-label { padding: 18px 22px; background: var(--paper); color: var(--ink); }
+.room-label h2 { margin: 0 0 6px; font: italic 500 26px var(--serif); }
+.room-label p { margin: 0 0 12px; line-height: 1.5; }
+.room-go { font-weight: 700; color: #7a5f2c; }
+.room:hover .room-go { text-decoration: underline; }
+@media (prefers-reduced-motion: reduce) { .room .frame { transition: none; } }
+/* The map game's phone rules reorder every .frame; keep the home page in order. */
+.room .frame { order: 0; }
+@media (max-width: 860px) { .room .frame { height: 200px; } }

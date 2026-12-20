@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Guess the piece: APAH</title>
+
+  <!-- Same fonts and styles as the map game, plus a few extra rules at the end of style.css. -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..700;1,6..96,400..700&family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+
+<body class="guess-page">
+
+  <header class="top-bar">
+    <h1 class="wordmark"><a href="index.html" title="Home">APAH <em>Guess the piece</em></a></h1>
+
+    <!-- Pick which units the pieces come from. -->
+    <label class="filter">
+      <span class="visually-hidden">Unit</span>
+      <select id="unit-select">
+        <option value="all">All 10 units</option>
+        <option value="review">Review: works I missed</option>
+        <option value="1">Unit 1: Global Prehistory</option>
+        <option value="2">Unit 2: Ancient Mediterranean</option>
+        <option value="3">Unit 3: Early Europe and Colonial Americas</option>
+        <option value="4">Unit 4: Later Europe and Americas</option>
+        <option value="5">Unit 5: Indigenous Americas</option>
+        <option value="6">Unit 6: Africa</option>
+        <option value="7">Unit 7: West and Central Asia</option>
+        <option value="8">Unit 8: South, East, and Southeast Asia</option>
+        <option value="9">Unit 9: The Pacific</option>
+        <option value="10">Unit 10: Global Contemporary</option>
+      </select>
+    </label>
+
+    <p id="score" class="score"></p>
+  </header>
+
+  <main class="guess-game">
+    <!-- LEFT: the hints, revealed one at a time, from hardest to easiest. -->
+    <section class="hint-card" aria-labelledby="hint-heading">
+      <h2 id="hint-heading">Which work is this?</h2>
+      <p id="worth" class="worth"></p>
+      <ol id="hint-list" class="hint-list" aria-live="polite"></ol>
+
+      <!-- Your guess. The list under the box suggests titles as you type. -->
+      <form id="guess-form" class="guess-form" autocomplete="off">
+        <label for="guess-input" class="visually-hidden">Your guess</label>
+        <!-- As you type, matching titles appear in the list below the box. -->
+        <div class="suggest-wrap">
+          <input id="guess-input" placeholder="Type a title…" required
+                 role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="suggestions">
+          <ul id="suggestions" class="suggestions" role="listbox" hidden></ul>
+        </div>
+        <div class="guess-buttons">
+          <button id="guess-btn" class="primary" type="submit">Guess</button>
+          <button id="more-btn" class="secondary" type="button">Next hint</button>
+        </div>
+      </form>
+      <p id="feedback" class="feedback" aria-live="polite"></p>
+      <ul id="wrong-list" class="wrong-list"></ul>
+    </section>
+
+    <!-- RIGHT: the picture (the last hint), then the answer label. -->
+    <section class="wall">
+      <figure class="frame">
+        <div class="mat">
+          <img id="art-image" alt="The artwork" hidden>
+          <p id="no-image" class="placeholder">The picture is the last hint</p>
+        </div>
+      </figure>
+
+      <div id="answer" class="label" hidden>
+        <h2 id="art-title" class="label-title"></h2>
+        <p id="art-artist" class="label-artist"></p>
+        <p id="art-date" class="label-date"></p>
+        <p id="art-place" class="label-place"></p>
+      </div>
+
+      <div class="actions">
+        <button id="next-btn" class="primary" type="button" hidden>Next piece</button>
+      </div>
+      <p id="counter" class="counter"></p>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <a href="index.html">Home</a> <a href="map.html">Map game</a> <a href="credits.html">Picture credits</a>
+  </footer>
+
+  <script src="works.js"></script>
+  <script src="hints.js"></script>
+  <script src="review.js"></script>
+  <script src="guess.js"></script>
+</body>
+
+</html>

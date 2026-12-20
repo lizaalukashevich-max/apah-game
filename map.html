@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<!-- This line tells the browser this is a modern HTML page. Always put it first. -->
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>APAH Daily: when and where?</title>
+
+  <!-- Fonts from Google Fonts: Bodoni Moda (museum-style serif for titles and numbers)
+       and Hanken Grotesk (clean sans-serif for everything else). -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..700;1,6..96,400..700&family=Hanken+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
+
+  <!-- Leaflet's own styles (the map library). -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+
+  <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+  <!-- The top bar: game name, Daily/Practice switch, unit menu and score. -->
+  <header class="top-bar">
+    <h1 class="wordmark"><a href="index.html" title="Home">APAH <em>Daily</em></a></h1>
+
+    <p id="streak-badge" class="streak-badge" title="Days in a row you finished the Daily five" hidden></p>
+
+    <nav class="mode-switch" aria-label="Game mode">
+      <button id="daily-btn" class="mode-btn">Daily five</button>
+      <button id="practice-btn" class="mode-btn">Practice</button>
+    </nav>
+
+    <!-- The unit menu only shows in Practice mode. -->
+    <label id="filter" class="filter" hidden>
+      <span class="visually-hidden">Unit</span>
+      <select id="unit-select">
+        <option value="all">All 10 units</option>
+        <option value="review">Review: works I missed</option>
+        <option value="1">Unit 1: Global Prehistory</option>
+        <option value="2">Unit 2: Ancient Mediterranean</option>
+        <option value="3">Unit 3: Early Europe and Colonial Americas</option>
+        <option value="4">Unit 4: Later Europe and Americas</option>
+        <option value="5">Unit 5: Indigenous Americas</option>
+        <option value="6">Unit 6: Africa</option>
+        <option value="7">Unit 7: West and Central Asia</option>
+        <option value="8">Unit 8: South, East, and Southeast Asia</option>
+        <option value="9">Unit 9: The Pacific</option>
+        <option value="10">Unit 10: Global Contemporary</option>
+      </select>
+    </label>
+
+    <p id="score" class="score" aria-live="polite"></p>
+  </header>
+
+  <!-- The timeline: click a block of time to guess WHEN the work was made. -->
+  <section class="timeline-area" aria-label="Timeline">
+    <!-- Little tags that float just above the timeline: the block under the mouse,
+         the block you picked, and (after the guess) the real date. -->
+    <div class="time-tags" aria-live="polite">
+      <span id="hover-tag" class="time-tag hover" hidden></span>
+      <span id="guess-tag" class="time-tag guess" hidden></span>
+      <span id="answer-tag" class="time-tag answer" hidden></span>
+    </div>
+    <div id="timeline" class="timeline" title="Pick a block of time">
+      <div id="range-band" class="range-band" hidden></div>
+      <div id="answer-marker" class="marker answer" hidden></div>
+      <div id="hover-block" class="block hover" hidden></div>
+      <div id="guess-marker" class="block guess" hidden></div>
+    </div>
+    <div id="timeline-labels" class="timeline-labels"></div>
+    <!-- On phones the blocks are tiny, so these buttons move your pick one block at a time. -->
+    <div id="nudge" class="nudge" hidden>
+      <button id="nudge-earlier" type="button" aria-label="One block earlier">&lsaquo; Earlier</button>
+      <span id="nudge-text" class="nudge-text"></span>
+      <button id="nudge-later" type="button" aria-label="One block later">Later &rsaquo;</button>
+    </div>
+  </section>
+
+  <main class="game">
+
+    <!-- LEFT: the map. Click it to guess WHERE the work was made. -->
+    <section class="map-box" aria-label="Map">
+      <div id="map" class="map" title="Drop a pin where you think it was made"></div>
+      <!-- Easy map shows country and city names; hard map hides them. -->
+      <button id="labels-btn" class="labels-btn" type="button" aria-pressed="true">Names on</button>
+    </section>
+
+    <!-- RIGHT (after the Daily five is done): today's results, in place of the artwork.
+         The map on the left shows where each of the five works is. -->
+    <section id="day-results" class="day-results" hidden aria-labelledby="day-results-heading">
+      <h2 id="day-results-heading">Today's five</h2>
+      <p id="day-total" class="day-total"></p>
+      <p class="day-total-note">points out of 50,000</p>
+      <div class="day-buttons">
+        <button id="summary-btn" class="primary" type="button">Show score card</button>
+        <button id="results-practice-btn" class="secondary" type="button">Keep practicing</button>
+      </div>
+      <!-- Your record over all the days you've played (saved on this device). -->
+      <dl id="stats" class="stats">
+        <div><dt>Day streak</dt><dd id="stat-streak"></dd></div>
+        <div><dt>Best streak</dt><dd id="stat-best-streak"></dd></div>
+        <div><dt>Days played</dt><dd id="stat-played"></dd></div>
+        <div><dt>Average day</dt><dd id="stat-average"></dd></div>
+        <div><dt>Best day</dt><dd id="stat-best"></dd></div>
+      </dl>
+      <h3 class="day-rounds-heading">By unit</h3>
+      <p class="day-note unit-note">Your average score on each unit's works, so you can see what to study.</p>
+      <ul id="unit-stats" class="unit-stats"></ul>
+
+      <h3 class="day-rounds-heading">Your rounds</h3>
+      <!-- One row per work. Click a row to find that work on the map. -->
+      <ol id="day-rounds" class="day-rounds"></ol>
+      <p class="day-note">New works tomorrow.</p>
+    </section>
+
+    <!-- RIGHT: the artwork on the wall, with its museum label beside it. -->
+    <section id="wall" class="wall">
+      <!-- The picture frame: a gold moulding (.frame) around a white mat (.mat). -->
+      <figure class="frame">
+        <div class="mat">
+          <img id="art-image" src="" alt="The artwork to identify">
+          <p id="no-image" class="placeholder" hidden>No picture for this work yet</p>
+          <!-- Opens the picture full screen. -->
+          <!-- Arrows and a label for works with more than one picture. -->
+          <div id="view-nav" class="view-nav" hidden>
+            <button id="view-prev" class="view-arrow" type="button" aria-label="Previous picture">&lsaquo;</button>
+            <span id="view-label" class="view-label"></span>
+            <button id="view-next" class="view-arrow" type="button" aria-label="Next picture">&rsaquo;</button>
+          </div>
+          <button id="expand-btn" class="expand-btn" type="button" aria-label="See picture larger" title="See larger">&#x2922;</button>
+        </div>
+      </figure>
+
+      <!-- The wall label. Before the guess it only shows the medium;
+           after the guess it fills in like a real museum label. -->
+      <div class="label">
+        <div id="answer" class="label-answer" hidden>
+          <h2 id="art-title" class="label-title"></h2>
+          <p id="art-artist" class="label-artist"></p>
+          <p id="art-date" class="label-date"></p>
+          <p id="art-place" class="label-place"></p>
+        </div>
+        <p class="label-medium"><span id="art-medium"></span></p>
+
+        <!-- Points for this work, shown after the guess. -->
+        <dl id="result" class="result" hidden>
+          <div><dt>When</dt><dd><strong id="result-date"></strong><span id="result-date-note"></span></dd></div>
+          <div><dt>Where</dt><dd><strong id="result-place"></strong><span id="result-place-note"></span></dd></div>
+        </dl>
+      </div>
+
+      <p id="guess-text" class="guess-text" aria-live="polite"></p>
+      <!-- Filled in when you use a hint. -->
+      <p id="hint-text" class="hint-text" hidden></p>
+
+      <div class="actions">
+        <button id="hint-btn" class="secondary" type="button">Hint (&minus;1,000)</button>
+        <button id="submit-btn" class="primary" disabled>Lock in guess</button>
+        <button id="next-btn" class="primary" hidden>Next work</button>
+      </div>
+
+      <p id="counter" class="counter"></p>
+    </section>
+  </main>
+
+  <footer class="site-footer"><a href="index.html">Home</a> <a href="guess.html">Guess the piece</a> <a href="credits.html">Picture credits</a></footer>
+
+  <!-- The score card. Opens from the "Show score card" button on the results panel. -->
+  <div id="summary" class="summary" hidden role="dialog" aria-labelledby="summary-heading">
+    <div class="summary-card">
+      <button id="summary-close" class="summary-close" type="button" aria-label="Close">&times;</button>
+      <h2 id="summary-heading">Today's five</h2>
+      <p id="summary-total" class="summary-total"></p>
+      <p id="summary-squares" class="summary-squares"></p>
+      <ol id="summary-list" class="summary-list"></ol>
+      <div class="actions">
+        <button id="share-btn" class="primary">Copy my result</button>
+      </div>
+      <p id="share-note" class="counter" aria-live="polite"></p>
+      <p class="counter">New works tomorrow.</p>
+    </div>
+  </div>
+
+  <!-- The full-screen picture viewer. Hidden until you press the expand button. -->
+  <div id="viewer" class="viewer" hidden>
+    <img id="viewer-image" alt="The artwork, larger">
+    <div id="viewer-nav" class="view-nav viewer-nav" hidden>
+      <button id="viewer-prev" class="view-arrow" type="button" aria-label="Previous picture">&lsaquo;</button>
+      <span id="viewer-label" class="view-label"></span>
+      <button id="viewer-next" class="view-arrow" type="button" aria-label="Next picture">&rsaquo;</button>
+    </div>
+    <button id="viewer-close" class="viewer-close" type="button" aria-label="Close">&times;</button>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script src="works.js"></script>
+  <script src="regions.js"></script>
+  <!-- regions.js: the historical region for each work (from historical-basemaps, GPL-3.0). -->
+  <script src="review.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>

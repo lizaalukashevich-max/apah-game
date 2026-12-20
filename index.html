@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>APAH Daily: study games for AP Art History</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..700;1,6..96,400..700&family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+
+<!-- The home page: links to each game, like doors into two gallery rooms. -->
+<body class="home-page">
+
+  <header class="home-header">
+    <h1 class="wordmark">APAH <em>Daily</em></h1>
+    <p class="home-intro">Study games for the 250 works of AP Art History.</p>
+    <!-- Filled in by the script below: streak, today's five, and missed works. -->
+    <ul id="home-status" class="home-status"></ul>
+  </header>
+
+  <main class="rooms">
+    <a class="room" href="map.html">
+      <figure class="frame">
+        <div class="mat"><img src="images/023-tutankhamun-s-tomb.jpg" alt=""></div>
+      </figure>
+      <div class="room-label">
+        <h2>When and where?</h2>
+        <p>See a work, then pick its date on a timeline and its place on a map. Play the Daily five, or practice by unit.</p>
+        <span class="room-go">Play the map game</span>
+      </div>
+    </a>
+
+    <a class="room" href="guess.html">
+      <figure class="frame">
+        <div class="mat"><p class="room-mystery">?</p></div>
+      </figure>
+      <div class="room-label">
+        <h2>Guess the piece</h2>
+        <p>Name the work from six hints, from the most niche fact to the picture itself. Fewer hints, more points.</p>
+        <span class="room-go">Play Guess the piece</span>
+      </div>
+    </a>
+  </main>
+
+  <footer class="site-footer"><a href="credits.html">Picture credits</a></footer>
+
+  <!-- works.js isn't needed here; review.js gives the missed-works count. -->
+  <script src="review.js"></script>
+  <script>
+    // Read what's saved on this device and show a short status line.
+    const pad = n => String(n).padStart(2, "0");
+    const dayKey = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    const isDone = d => JSON.parse(localStorage.getItem(`apah-daily-${dayKey(d)}`) || "[]").length >= 5;
+
+    // Days in a row (same rule as the map game: today, or counting from yesterday).
+    const day = new Date();
+    if (!isDone(day)) day.setDate(day.getDate() - 1);
+    let streak = 0;
+    while (isDone(day)) { streak++; day.setDate(day.getDate() - 1); }
+
+    const status = [];
+    status.push(isDone(new Date()) ? "Today's five: done" : "Today's five: not played yet");
+    if (streak > 0) status.push(`${streak} day streak`);
+    const missed = missedWorks().length;
+    if (missed > 0) status.push(`${missed} ${missed === 1 ? "work" : "works"} to review`);
+
+    const list = document.getElementById("home-status");
+    for (const text of status) {
+      const item = document.createElement("li");
+      item.textContent = text;
+      list.appendChild(item);
+    }
+  </script>
+</body>
+
+</html>

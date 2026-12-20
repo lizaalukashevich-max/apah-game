@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Picture credits: APAH Daily</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..700;1,6..96,400..700&family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="credits-page">
+  <header class="top-bar">
+    <h1 class="wordmark"><a href="index.html">APAH <em>Daily</em></a></h1>
+    <a class="back-link" href="index.html">Home</a>
+  </header>
+
+  <main class="credits">
+    <h2>Picture credits</h2>
+    <p>
+      This is a free study game for AP Art History. The pictures belong to the
+      photographers and museums listed below. Where a picture has a license,
+      it's linked so you can see how it may be used.
+    </p>
+    <p id="credits-count"></p>
+
+    <h3>Maps and code</h3>
+    <ul class="credits-other">
+      <li>Map tiles: Esri, with data from National Geographic, DeLorme, NAVTEQ, UNEP-WCMC, USGS, NASA, ESA, METI, NRCAN, GEBCO, NOAA and iPC.</li>
+      <li>Historical borders: <a href="https://github.com/aourednik/historical-basemaps">historical-basemaps</a> by André Ourednik, GPL-3.0.</li>
+      <li>Map library: <a href="https://leafletjs.com">Leaflet</a>, BSD-2-Clause.</li>
+      <li>Fonts: Bodoni Moda and Hanken Grotesk from Google Fonts, SIL Open Font License.</li>
+    </ul>
+
+    <h3>Artworks</h3>
+    <!-- Filled in by the script below, one row per picture. -->
+    <ol id="credits-list" class="credits-list"></ol>
+  </main>
+
+  <script src="works.js"></script>
+  <script src="credits.js"></script>
+  <script>
+    // Links for the Creative Commons licenses, so people can read the terms.
+    function licenseLink(license) {
+      const m = license.match(/^CC (BY(?:-SA)?) (\d\.\d)$/);
+      if (m) return `https://creativecommons.org/licenses/${m[1].toLowerCase()}/${m[2]}/`;
+      if (license === "CC0") return "https://creativecommons.org/publicdomain/zero/1.0/";
+      return null;
+    }
+
+    const list = document.getElementById("credits-list");
+    let known = 0, total = 0;
+    for (const work of works) {
+      // Every picture of the work: the extra views too, if it has them.
+      const pictures = work.views ? work.views.map(v => v.image) : [work.image];
+      pictures.forEach((picture, i) => {
+        total++;
+        const item = document.createElement("li");
+        const credit = credits[i === 0 ? work.num : work.num + "-" + i];   // extra views are keyed like "69-1"
+        let text;
+        if (credit) {
+          known++;
+          const link = licenseLink(credit.license);
+          const license = link ? `<a href="${link}">${credit.license}</a>` : credit.license;
+          text = `<span class="who"></span>, ${license}. <a href="${credit.source}">Source</a>`;
+        } else {
+          text = picture === "images/not-shown.svg" ? "Left out: still under copyright" : `<span class="unknown">Source not recorded yet</span>`;
+        }
+        item.innerHTML = `<img src="${picture}" alt="" loading="lazy">
+          <div><strong></strong><br>${text}</div>`;
+        // textContent for words from the data, so odd characters can't break the page.
+        item.querySelector("strong").textContent =
+          `${work.num}. ${work.title}` + (work.views ? ` (${work.views[i].label})` : "");
+        if (credit) item.querySelector(".who").textContent = credit.author || "Unknown";
+        list.appendChild(item);
+      });
+    }
+    document.getElementById("credits-count").textContent =
+      `${known} of ${total} pictures have a recorded source. The rest still need one.`;
+  </script>
+</body>
+</html>
